@@ -312,6 +312,97 @@ bool Thread::Start()
     return false;
 }
 
+/// @brief Starts task pinned to a specified core
+/// @param core
+/// @return true if the task started sucessfully
+bool Thread::Start(int core) {
+    //
+    //  If the Scheduler is on, we need to lock before checking
+    //  the ThreadStarted variable. We'll leverage the LockGuard 
+    //  pattern, so we can create the guard and just forget it. 
+    //  Leaving scope, including the return, will automatically 
+    //  unlock it.
+    //
+    if (SchedulerActive) {
+        LockGuard guard (StartGuardLock);
+
+        if (ThreadStarted)
+            return false;
+        else 
+            ThreadStarted = true;
+    }
+    //
+    //  If the Scheduler isn't running, just check it.
+    //
+    else {
+        if (ThreadStarted)
+            return false;
+        else 
+            ThreadStarted = true;
+    }
+#ifdef CPP_FREERTOS_NO_CPP_STRINGS
+
+#if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+
+    if (StackBuffer) {
+        handle = xTaskCreateStaticPinnedToCore(TaskFunctionAdapter,
+                                               Name,
+                                               StackDepth,
+                                               this,
+                                               Priority,
+                                               StackBuffer,
+                                               &TaskBuffer,
+                                               core);
+        return handle != nullptr ? true : false;
+    }
+
+#endif
+
+#if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+
+    BaseType_t rc = xTaskCreatePinnedToCore(TaskFunctionAdapter,
+                                            Name,
+                                            StackDepth,
+                                            this,
+                                            Priority,
+                                            &handle, 
+                                            core);
+
+#endif
+
+#else 
+
+#if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+
+    if (StackBuffer) {
+        handle = xTaskCreateStaticPinnedToCore(TaskFunctionAdapter,
+                                               Name.c_str(),
+                                               StackDepth,
+                                               this,
+                                               Priority,
+                                               StackBuffer,
+                                               &TaskBuffer, 
+                                               core);
+        return handle != nullptr ? true : false;
+    }
+
+#endif
+
+#if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+
+    BaseType_t rc = xTaskCreatePinnedToCore(TaskFunctionAdapter,
+                                            Name.c_str(),
+                                            StackDepth,
+                                            this,
+                                            Priority,
+                                            &handle, 
+                                            core);
+
+#endif
+
+#endif
+    return rc == pdPASS ? true : false;
+}
 
 #if (INCLUDE_vTaskDelete == 1)
 

@@ -1,6 +1,6 @@
 {
   "name": "freertos-addons",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "A collection of C++ wrappers encapsulating FreeRTOS functionality.",
   "keywords": "c++, cpp, freertos, addons, freertos-addons, multithreading, rtos",
   "repository":

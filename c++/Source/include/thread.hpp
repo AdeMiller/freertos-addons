@@ -175,6 +175,8 @@ class Thread {
          */
         bool Start();
 
+        bool Start(int core);
+        
         /**
          *  Our destructor. This must exist even if FreeRTOS is
          *  configured to disallow task deletion.
